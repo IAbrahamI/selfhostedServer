@@ -1,8 +1,10 @@
 services:
   jellyfin:
     image: jellyfin/jellyfin
+    labels:
+      - wud.watch.digest=true
     container_name: jellyfin
-    user: 1000:1000
+    user: 1500:1500
     volumes:
       - ./config:/config
       - ./cache:/cache
@@ -14,25 +16,20 @@ services:
         source: /mnt/nas/media/TV_Shows
         target: /media/tv
         read_only: true
-      - type: bind
-        source: /mnt/nas/media/Music
-        target: /media/music
-        read_only: true
-    restart: 'unless-stopped'
-    environment:
-      - JELLYFIN_PublishedServerUrl=secure_dns_name_here
-    extra_hosts:
-      - 'host.docker.internal:host-gateway'
-    # Hardware acceleration for Raspberry Pi 5
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 4g
+    pids_limit: 512
+    cpus: 3
     devices:
-      - /dev/dri:/dev/dri
+      - /dev/dri/renderD128:/dev/dri/renderD128
     group_add:
-      - "44"
-      - "105"
+      - "992"
     networks:
-      - network_name_here
-
+      - proxy-jellyfin
 networks:
-  network_name_here:
+  proxy-jellyfin:
     external: true
-    name: network_name_here

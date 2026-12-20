@@ -1,16 +1,25 @@
 services:
   vaultwarden:
     image: vaultwarden/server:latest
+    labels:
+      - wud.watch.digest=true
     container_name: vaultwarden
     restart: unless-stopped
+    user: "1501:1501"
     environment:
-      WEBSOCKET_ENABLED: 'true'
-      SIGNUPS_ALLOWED: 'true'
+      SIGNUPS_ALLOWED: 'false'
+      ROCKET_PORT: '8080'
     volumes:
       - ./vw-data/:/data/
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 256m
+    pids_limit: 64
+    cpus: 1
     networks:
-      - network_name_here
+      - proxy-vaultwarden
 networks:
-  network_name_here:
+  proxy-vaultwarden:
     external: true
-    name: network_name_here

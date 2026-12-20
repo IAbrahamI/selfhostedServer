@@ -1,0 +1,7 @@
+base-url: "https://ntfy.example.internal"
+listen-http: ":8080"
+behind-proxy: true
+cache-file: "/var/lib/ntfy/cache.db"
+cache-duration: "168h"
+auth-file: "/var/lib/ntfy/user.db"
+auth-default-access: "deny-all"

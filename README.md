@@ -1,84 +1,49 @@
-# Self-Hosted Server Services
+# Self-hosted server
 
-This repository contains Docker Compose configurations for various self-hosted services. Each service is organized in its own directory with its specific configuration.
+Docker Compose files for my home server, free to use as a starting point for your own.
+Everything here is a template: no real domains, IPs or secrets. Values you must change are
+in each stack's `.env.example`, or marked with `example.internal`.
 
-## Services Overview
+## How it is built
 
-### 🖼️ Immich (Photo Management)
-- Located in `/immich/`
-- A self-hosted photo and video backup solution
-- Features:
-  - Machine learning for photo analysis
-  - Redis cache for performance
-  - PostgreSQL database for metadata storage
-  - Supports hardware acceleration for transcoding
-- Accessible via port 2283
+- **Nothing is reachable from the internet except WireGuard.** The router forwards one UDP port
+  to wg-easy. Every web UI is reached over the VPN.
+- **Own domain and own certificates.** dnsmasq answers every `*.example.internal` name with the
+  reverse proxy's IP, and step-ca (a private CA) issues the certificates through ACME, so no
+  public DNS or Let's Encrypt is needed.
+- **One network per app.** Each app sits in its own Docker network `proxy-<app>`, shared only
+  with the reverse proxy. Apps cannot reach each other.
+- **Hardened containers.** Where the app allows it: its own non-root UID, `read_only` root
+  filesystem with `tmpfs`, `cap_drop: [ALL]`, `no-new-privileges`, and memory/PID/CPU limits.
+- **Secrets stay out of the files.** They live in `/opt/secrets` (root only) and are passed in as
+  Docker secrets or `*_FILE` variables.
 
-### 🎬 Jellyfin (Media Server)
-- Located in `/jellyfin/`
-- A free software media system for managing and streaming media
-- Features:
-  - Streams movies, TV shows, and music
-  - Hardware acceleration support
-  - Multi-user support
-  - Organized media library
-- Accessible via port 8096
+## Stacks
 
-### 🔐 Nginx Proxy Manager
-- Located in `/nginxProxyManager/`
-- Manages reverse proxy configurations with a user-friendly interface
-- Features:
-  - SSL certificate management
-  - Easy proxy host configuration
-  - Web interface for management
-- Ports:
-  - 80 (HTTP)
-  - 443 (HTTPS)
-  - 81 (Admin panel)
+| Folder | What |
+|---|---|
+| `gateway/` | NPMplus (reverse proxy), step-ca (private CA), dnsmasq (wildcard DNS). Optional mTLS with device certs (`client-cert.sh`, `nginx/http.conf`) |
+| `wg-easy/` | WireGuard VPN with a web UI |
+| `vaultwarden/` | Password manager (Bitwarden compatible) |
+| `jellyfin/` | Media server with Intel GPU transcoding, media read-only from a NAS |
+| `obsidian/` | CouchDB for Obsidian LiveSync |
+| `ntfy/` | Push notifications to the phone, deny-all by default |
+| `wud/` | What's Up Docker: image update checks, Docker access only through a read-only socket proxy |
 
-### 🔑 Vaultwarden (Password Manager)
-- Located in `/vaultwarden/`
-- A lightweight Bitwarden server implementation
-- Features:
-  - Password management
-  - Secure data storage
-  - WebSocket support for instant sync
-  - User registration system
+## Setup in short
 
-### 🌐 WireGuard (VPN)
-- Located in `/wireGuard/`
-- An easy-to-use WireGuard VPN server
-- Features:
-  - Web-based management interface
-  - Easy client configuration
-  - Secure VPN access to your network
-- Ports:
-  - 51820 (WireGuard VPN)
-  - 51821 (Web Interface)
+1. Create one network per app, and the VPN network with a fixed subnet (pick a free private /24):
+   ```bash
+   for app in vaultwarden jellyfin obsidian wud ntfy; do docker network create proxy-$app; done
+   docker network create --subnet <free-private-subnet/24> proxy-wgeasy
+   ```
+2. `gateway/`: copy `.env.example` to `.env` and replace every `<...>` value, then `docker compose up -d`.
+   Run `./pki-setup.sh example.internal` once to set up the CA.
+3. `wg-easy/`: copy `.env.example` to `.env`, set `WG_EASY_IP`, start it, and set the DNS for VPN clients to the
+   dnsmasq IP so `*.example.internal` resolves.
+4. Start the other stacks. For each one, add a proxy host in NPMplus that points to
+   `<container_name>:<port>` and request its certificate with the HTTP challenge.
+5. Put the secrets the compose files expect into `/opt/secrets` (for example `wud_password`).
 
-## Network Configuration
-
-Most services are configured to use an external Docker network for inter-container communication. This ensures secure and isolated communication between services while allowing them to work together when needed.
-
-## Getting Started
-
-1. Each service directory contains its own `docker-compose.yml` file
-2. Configure the environment variables and paths as needed
-3. Use `docker-compose up -d` in each directory to start the services
-4. Access the services through their respective web interfaces
-
-## Security Notes
-
-- Make sure to change default passwords
-- Keep services updated regularly
-- Use strong passwords for all admin interfaces
-- Consider enabling 2FA where available
-- Review and customize access permissions
-
-## Backups
-
-Remember to regularly backup:
-- Configuration files
-- Data volumes
-- Database contents
-- SSL certificates
+The UIDs (`1500`, `1501`, ...) and the render group `992` (Jellyfin) are from my machine.
+Pick your own and `chown` the data folders to match.

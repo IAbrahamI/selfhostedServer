@@ -1,0 +1,23 @@
+services:
+  couchdb:
+    image: couchdb:latest
+    labels:
+      - wud.watch.digest=true
+    container_name: obsidian-sync
+    volumes:
+      - ./data:/opt/couchdb/data
+      - ./etc:/opt/couchdb/etc/local.d
+    networks:
+      - proxy-obsidian
+    restart: unless-stopped
+    user: "5984:5984"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 512m
+    pids_limit: 128
+    cpus: 1
+networks:
+  proxy-obsidian:
+    external: true
