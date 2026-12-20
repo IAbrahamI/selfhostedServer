@@ -32,14 +32,14 @@ in each stack's `.env.example`, or marked with `example.internal`.
 
 ## Setup in short
 
-1. Create one network per app, and the VPN network with a fixed subnet:
+1. Create one network per app, and the VPN network with a fixed subnet (pick a free private /24):
    ```bash
    for app in vaultwarden jellyfin obsidian wud ntfy; do docker network create proxy-$app; done
-   docker network create --subnet 10.99.0.0/24 proxy-wgeasy
+   docker network create --subnet <free-private-subnet/24> proxy-wgeasy
    ```
-2. `gateway/`: copy `.env.example` to `.env` and fill it in, then `docker compose up -d`.
+2. `gateway/`: copy `.env.example` to `.env` and replace every `<...>` value, then `docker compose up -d`.
    Run `./pki-setup.sh example.internal` once to set up the CA.
-3. `wg-easy/`: copy `.env.example` to `.env`, start it, and set the DNS for VPN clients to the
+3. `wg-easy/`: copy `.env.example` to `.env`, set `WG_EASY_IP`, start it, and set the DNS for VPN clients to the
    dnsmasq IP so `*.example.internal` resolves.
 4. Start the other stacks. For each one, add a proxy host in NPMplus that points to
    `<container_name>:<port>` and request its certificate with the HTTP challenge.
