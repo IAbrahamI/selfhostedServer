@@ -1,0 +1,54 @@
+services:
+  socket-proxy:
+    image: lscr.io/linuxserver/socket-proxy:latest
+    container_name: wud-socket-proxy
+    restart: unless-stopped
+    environment:
+      - CONTAINERS=1
+      - IMAGES=1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs: [/run]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    networks:
+      - wud-internal
+
+  wud:
+    image: getwud/wud:latest
+    labels:
+      - wud.watch.digest=true
+    container_name: wud
+    restart: unless-stopped
+    depends_on: [socket-proxy]
+    user: "1504:1504"
+    volumes:
+      - ./store:/store
+    environment:
+      - WUD_AUTH_ADMIN_USER=admin
+      - WUD_AUTH_ADMIN_PASSWORD__FILE=/run/secrets/wud_password
+      - WUD_WATCHER_LOCAL_HOST=wud-socket-proxy
+      - WUD_WATCHER_LOCAL_PORT=2375
+    secrets:
+      - wud_password
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 384m
+    pids_limit: 128
+    cpus: 1
+    networks:
+      - proxy-wud
+      - wud-internal
+
+secrets:
+  wud_password:
+    file: /opt/secrets/wud_password
+
+networks:
+  proxy-wud:
+    external: true
+  wud-internal:
+    internal: true

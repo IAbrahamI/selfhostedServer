@@ -1,0 +1,122 @@
+# Home server: NPMplus + private PKI (step-ca) + wildcard DNS for *.example.internal
+# Settings live in .env (copy .env.example).
+name: gateway
+
+services:
+  dnsmasq:
+    # Answers every *.example.internal with NPMplus. Used by step-ca (to check
+    # names before issuing certs) and by your devices over the VPN.
+    image: docker.io/dockurr/dnsmasq:2.93
+    container_name: dnsmasq
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/run, /tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE, SETUID, SETGID]
+    mem_limit: 32m
+    pids_limit: 16
+    # The wildcard answer is BIND_IP from .env: the address where NPMplus listens.
+    # Your devices and step-ca both reach NPMplus there.
+    entrypoint: ["dnsmasq", "--conf-file=/etc/dnsmasq.conf", "--keep-in-foreground",
+                 "--log-facility=-", "--no-resolv", "--address=/example.internal/${BIND_IP}"]
+    volumes:
+      - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
+    ports:
+      - "${BIND_IP}:53:53/udp"
+      - "${BIND_IP}:53:53/tcp"
+    networks:
+      gateway:
+        ipv4_address: ${DNSMASQ_IP}   # fixed, so step-ca can use it as its DNS server
+
+  step-ca:
+    image: docker.io/smallstep/step-ca:0.30.2
+    container_name: step-ca
+    restart: unless-stopped
+    user: "1505:1505"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 256m
+    pids_limit: 64
+    environment:
+      - TZ=${TZ}
+      # Only used on the very first start, when ./step-ca-data is empty:
+      - DOCKER_STEPCA_INIT_NAME=HomeLab
+      - DOCKER_STEPCA_INIT_DNS_NAMES=step-ca,localhost
+      - DOCKER_STEPCA_INIT_ACME=true
+    volumes:
+      - ./step-ca-data:/home/step
+    # No published port: only NPMplus (over the Docker network) and
+    # client-cert.sh (docker exec) talk to the CA.
+    dns:
+      - ${DNSMASQ_IP}
+    networks:
+      - gateway
+    depends_on:
+      - dnsmasq
+    healthcheck:
+      test: ["CMD", "step", "ca", "health", "--ca-url", "https://localhost:9000", "--root", "/home/step/certs/root_ca.crt"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  npmplus:
+    image: docker.io/zoeyvid/npmplus:latest
+    container_name: npmplus
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 512
+    cpus: 2
+    labels:
+      - wud.watch.digest=true
+    depends_on:
+      step-ca:
+        condition: service_healthy
+    ports:
+      # Only on BIND_IP (the server's LAN IP), never 0.0.0.0.
+      - "${BIND_IP}:80:80"
+      - "${BIND_IP}:443:443/tcp"
+      - "${BIND_IP}:443:443/udp"
+      # Admin UI only from the server itself; normally use https://npm.example.internal
+      - "127.0.0.1:81:81"
+    volumes:
+      - ./data:/data
+      # mTLS rules and the revoked-device list (see nginx/). NPMplus loads them automatically.
+      - ./nginx:/data/custom_nginx
+      # Root of the private CA, read-only, so certbot can verify step-ca's TLS.
+      - ./step-ca-data/certs:/pki:ro
+    environment:
+      - TZ=${TZ}
+      - ACME_EMAIL=${ACME_EMAIL}
+      # All new certificates come from your own CA:
+      - ACME_SERVER=https://step-ca:9000/acme/acme/directory
+      - REQUESTS_CA_BUNDLE=/pki/root_ca.crt
+    networks:
+      gateway: {}
+      proxy-vaultwarden: {}
+      proxy-jellyfin: {}
+      proxy-obsidian: {}
+      proxy-wud: {}
+      proxy-wgeasy: {}
+      proxy-ntfy: {}
+
+networks:
+  # Internal network for dnsmasq, step-ca and NPMplus. It has a fixed subnet
+  # because step-ca's "dns:" setting needs dnsmasq's IP, not its name.
+  gateway:
+    name: gateway
+    ipam:
+      config:
+        - subnet: ${GATEWAY_SUBNET}   # change if it clashes with another network on the server
+  # One network per app, shared only with NPMplus. NPMplus reaches each app by container name.
+  proxy-vaultwarden: {external: true}
+  proxy-jellyfin: {external: true}
+  proxy-obsidian: {external: true}
+  proxy-wud: {external: true}
+  proxy-wgeasy: {external: true}
+  proxy-ntfy: {external: true}

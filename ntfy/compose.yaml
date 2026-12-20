@@ -1,0 +1,27 @@
+services:
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.3
+    container_name: ntfy
+    command: serve
+    user: "1600:1600"
+    volumes:
+      - ./etc:/etc/ntfy:ro
+      - ./data:/var/lib/ntfy
+    networks: [proxy-ntfy]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/v1/health | grep -q '\"healthy\":true'"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+networks:
+  proxy-ntfy:
+    external: true
