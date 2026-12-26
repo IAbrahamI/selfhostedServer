@@ -1,0 +1,2 @@
+# Revoked client cert serials, one per line: "<SERIAL> 1;"
+# Filled by ./client-cert.sh revoke <device>

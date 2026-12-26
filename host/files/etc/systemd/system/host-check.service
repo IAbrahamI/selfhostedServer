@@ -1,0 +1,7 @@
+[Unit]
+Description=Host checks for Gatus (disk, failed units, backup, reboot, SSH failures)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/monitor/host-check.sh

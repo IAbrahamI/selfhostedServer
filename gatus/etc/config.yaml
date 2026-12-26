@@ -1,0 +1,186 @@
+# Gatus config. Secrets (alerting.ntfy token, external-endpoints tokens) live in
+# /opt/secrets/gatus.yaml and are merged in at start. Restart gatus after changes.
+# Prometheus scrapes /metrics over the internal monitoring network.
+metrics: true
+
+storage:
+  type: sqlite
+  path: /data/data.db
+
+ui:
+  title: Server status
+  header: Server status
+
+# Alerts: "type: ntfy" uses alerting.ntfy.default-alert from the secrets file
+# (alert after 3 failures in a row, all-clear after 2 successes).
+
+endpoints:
+  # Apps, each through NPMplus: tests DNS, the step-ca cert, NPMplus and the app.
+  - name: vaultwarden
+    group: apps
+    url: https://vaultwarden.example.internal/alive
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: jellyfin
+    group: apps
+    url: https://jellyfin.example.internal/health
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: obsidian
+    group: apps
+    url: https://obsidian.example.internal/_up
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: ntfy
+    group: apps
+    url: https://ntfy.example.internal/v1/health
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[BODY].healthy == true", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: wud
+    group: apps
+    url: https://wud.example.internal/
+    interval: 5m
+    conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: npmplus admin
+    group: apps
+    url: https://npmplus.example.internal/
+    interval: 5m
+    conditions: ["[STATUS] < 500", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: nextcloud
+    group: apps
+    url: https://nextcloud.example.internal/status.php
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[BODY].installed == true", "[BODY].maintenance == false", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: onlyoffice
+    group: apps
+    url: https://onlyoffice.example.internal/healthcheck
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[BODY] == true", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  # mTLS hosts: without a client cert they must answer 403. That also proves the gate still works
+  # (NPMplus: Make mTLS Optional ON + Advanced `if ($mtls_block) { return 403; }`).
+  - name: wireguard ui
+    group: apps
+    url: https://wireguard.example.internal/
+    interval: 5m
+    conditions: ["[STATUS] == 403", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: gatus ui
+    group: apps
+    url: https://gatus.example.internal/
+    interval: 5m
+    conditions: ["[STATUS] == 403", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+  - name: grafana ui
+    group: apps
+    url: https://grafana.example.internal/
+    interval: 5m
+    conditions: ["[STATUS] == 403", "[CERTIFICATE_EXPIRATION] > 72h"]
+    alerts: [{type: ntfy}]
+
+  # Core pieces
+  - name: dnsmasq example.internal
+    group: core
+    url: <dnsmasq-ip>
+    dns: {query-name: ntfy.example.internal, query-type: A}
+    interval: 1m
+    conditions: ["[DNS_RCODE] == NOERROR", "[BODY] == <server-lan-ip>"]
+    alerts: [{type: ntfy}]
+  - name: dnsmasq upstream (Quad9)
+    group: core
+    url: <dnsmasq-ip>
+    dns: {query-name: debian.org, query-type: A}
+    interval: 5m
+    conditions: ["[DNS_RCODE] == NOERROR"]
+    alerts: [{type: ntfy}]
+  - name: ad blocker (Blocky)
+    group: core
+    url: <dnsmasq-ip>
+    dns: {query-name: pagead2.googlesyndication.com, query-type: A}
+    interval: 5m
+    # 0.0.0.0 = blocked. A real IP means dnsmasq fell back to Quad9: Blocky is down.
+    conditions: ["[DNS_RCODE] == NOERROR", "[BODY] == 0.0.0.0"]
+    alerts: [{type: ntfy}]
+  - name: step-ca
+    group: core
+    url: https://step-ca:9000/health
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[BODY].status == ok"]
+    alerts: [{type: ntfy}]
+
+  # Network around the server
+  - name: router
+    group: network
+    url: icmp://<router-ip>
+    interval: 2m
+    conditions: ["[CONNECTED] == true"]
+    alerts: [{type: ntfy}]
+  - name: internet (Quad9)
+    group: network
+    url: icmp://9.9.9.9
+    interval: 5m
+    conditions: ["[CONNECTED] == true"]
+    alerts: [{type: ntfy}]
+  - name: nas smb
+    group: network
+    url: tcp://<nas-ip>:445
+    interval: 3h   # NAS may sleep; don't keep it awake
+    conditions: ["[CONNECTED] == true"]
+    alerts: [{type: ntfy, failure-threshold: 1}]   # one miss = 3 h, alert right away
+  - name: nas rest-server
+    group: network
+    url: tcp://<nas-ip>:8000
+    interval: 3h   # NAS may sleep; don't keep it awake
+    conditions: ["[CONNECTED] == true"]
+    alerts: [{type: ntfy, failure-threshold: 1}]   # one miss = 3 h, alert right away
+
+  # Trends: Gatus asks Prometheus (monitoring network). Green while the query
+  # returns nothing; any result = a problem. The query already contains the time
+  # window, so one red result alerts. Readable query above each URL.
+  - name: disk full within 7 days
+    group: trends
+    # At the rate of the last 6 h, / would be full within 7 days (earlier than the 85 % host check).
+    # predict_linear(node_filesystem_avail_bytes{instance="server",mountpoint="/"}[6h], 7*86400) < 0
+    url: http://prometheus:9090/api/v1/query?query=predict_linear%28node_filesystem_avail_bytes%7Binstance%3D%22server%22%2Cmountpoint%3D%22%2F%22%7D%5B6h%5D%2C%207%2A86400%29%20%3C%200
+    interval: 30m
+    conditions: ["[STATUS] == 200", "[BODY].status == success", "len([BODY].data.result) == 0"]
+    alerts: [{type: ntfy, failure-threshold: 1}]
+  - name: memory low
+    group: trends
+    # Less than 10 % of RAM available during the whole last 30 min.
+    # max_over_time(node_memory_MemAvailable_bytes{instance="server"}[30m]) / node_memory_MemTotal_bytes{instance="server"} < 0.10
+    url: http://prometheus:9090/api/v1/query?query=max_over_time%28node_memory_MemAvailable_bytes%7Binstance%3D%22server%22%7D%5B30m%5D%29%20%2F%20node_memory_MemTotal_bytes%7Binstance%3D%22server%22%7D%20%3C%200.10
+    interval: 30m
+    conditions: ["[STATUS] == 200", "[BODY].status == success", "len([BODY].data.result) == 0"]
+    alerts: [{type: ntfy, failure-threshold: 1}]
+  - name: container near memory limit
+    group: trends
+    # A container with a mem_limit stayed above 90 % of it for 30 min.
+    # min_over_time(docker_container_mem_usage_percent[30m]) > 90 and on (container) docker_container_mem_limit < on () group_left () docker_memory_total
+    url: http://prometheus:9090/api/v1/query?query=min_over_time%28docker_container_mem_usage_percent%5B30m%5D%29%20%3E%2090%20and%20on%20%28container%29%20docker_container_mem_limit%20%3C%20on%20%28%29%20group_left%20%28%29%20docker_memory_total
+    interval: 30m
+    conditions: ["[STATUS] == 200", "[BODY].status == success", "len([BODY].data.result) == 0"]
+    alerts: [{type: ntfy, failure-threshold: 1}]
+  - name: temperature
+    group: trends
+    # A sensor stayed above 85 °C for 15 min .
+    # min_over_time(node_hwmon_temp_celsius{instance="server"}[15m]) > 85
+    url: http://prometheus:9090/api/v1/query?query=min_over_time%28node_hwmon_temp_celsius%7Binstance%3D%22server%22%7D%5B15m%5D%29%20%3E%2085
+    interval: 15m
+    conditions: ["[STATUS] == 200", "[BODY].status == success", "len([BODY].data.result) == 0"]
+    alerts: [{type: ntfy, failure-threshold: 1}]
+  - name: metrics collection
+    group: trends
+    # Prometheus couldn't scrape node-exporter or Telegraf for 10 min; without them the checks above stay green blindly.
+    # max_over_time(up{job=~"node|telegraf"}[10m]) == 0
+    url: http://prometheus:9090/api/v1/query?query=max_over_time%28up%7Bjob%3D~%22node%7Ctelegraf%22%7D%5B10m%5D%29%20%3D%3D%200
+    interval: 15m
+    conditions: ["[STATUS] == 200", "[BODY].status == success", "len([BODY].data.result) == 0"]
+    alerts: [{type: ntfy, failure-threshold: 1}]

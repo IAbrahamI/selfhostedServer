@@ -1,0 +1,12 @@
+# Never commit runtime data or secrets
+.env
+**/data/
+**/vw-data/
+**/store/
+**/cache/
+**/config/
+**/step-ca-data/
+**/client-certs/
+*.key
+*.p12
+obsidian/etc/

@@ -1,0 +1,12 @@
+apiVersion: 1
+
+# Dashboards come from git (monitoring/grafana/dashboards). Edits in the UI are not kept:
+# change the JSON in the repo instead.
+providers:
+  - name: server
+    folder: server
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

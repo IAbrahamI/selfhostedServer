@@ -1,0 +1,10 @@
+<!-- NAT network for the sandbox VM. No DHCP and no DNS from the server: the VM has a
+     static address and asks Quad9 directly. The host firewall (sandbox.sh fw) keeps
+     the VM away from the LAN, the server and every Docker network. -->
+<network>
+  <name>sandbox</name>
+  <forward mode="nat"/>
+  <bridge name="sbx0" stp="on" delay="0"/>
+  <dns enable="no"/>
+  <ip address="10.99.0.1" netmask="255.255.255.0"/>
+</network>

@@ -1,0 +1,25 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.38.0
+    labels:
+      - wud.tag.include=^\d+\.\d+\.\d+$$
+    container_name: vaultwarden
+    restart: unless-stopped
+    user: "10002:10002"
+    environment:
+      SIGNUPS_ALLOWED: 'false'
+      ROCKET_PORT: '8080'
+    volumes:
+      - ./vw-data/:/data/
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 256m
+    pids_limit: 64
+    cpus: 1
+    networks:
+      - proxy-vaultwarden
+networks:
+  proxy-vaultwarden:
+    external: true

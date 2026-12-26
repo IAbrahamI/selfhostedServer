@@ -1,0 +1,35 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    labels:
+      - wud.tag.include=^\d+\.\d+(\.\d+)?$$
+    container_name: jellyfin
+    user: 10001:10001
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+      - type: bind
+        source: /mnt/nas/media/Movies
+        target: /media/movies
+        read_only: true
+      - type: bind
+        source: /mnt/nas/media/TV_Shows
+        target: /media/tv
+        read_only: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 4g
+    pids_limit: 512
+    cpus: 3
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    group_add:
+      - "${RENDER_GID}"
+    networks:
+      - proxy-jellyfin
+networks:
+  proxy-jellyfin:
+    external: true

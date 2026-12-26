@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the NAS mounts (media, cloud) every 3 hours (lets the NAS sleep in between)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=3h
+
+[Install]
+WantedBy=timers.target

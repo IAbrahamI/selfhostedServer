@@ -1,0 +1,31 @@
+services:
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:15
+    container_name: wg-easy
+    environment:
+      - PORT=51821
+      - DISABLE_IPV6=true
+    volumes:
+      - ./data:/etc/wireguard
+    ports:
+      - '0.0.0.0:51820:51820/udp'
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 64
+    cpus: 1
+    networks:
+      proxy-wgeasy:
+        ipv4_address: ${WG_EASY_IP}
+        gw_priority: 1
+      gateway: {}
+networks:
+  proxy-wgeasy:
+    external: true
+  gateway:
+    external: true

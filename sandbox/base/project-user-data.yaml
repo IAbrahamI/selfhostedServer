@@ -1,0 +1,18 @@
+#cloud-config
+# First boot of a PROJECT (disposable layer on top of the locked base).
+hostname: __HOSTNAME__
+users:
+  - name: sandbox
+    groups: [sudo, docker]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __SANDBOX_PUBKEY__
+disable_root: true
+ssh_pwauth: false
+growpart:
+  mode: auto
+  devices: ["/"]
+package_update: true
+package_upgrade: true

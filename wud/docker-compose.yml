@@ -1,0 +1,67 @@
+services:
+  socket-proxy:
+    image: ghcr.io/linuxserver/socket-proxy:3.4.10
+    container_name: wud-socket-proxy
+    labels:
+      - wud.tag.include=^\d+\.\d+\.\d+$$
+    restart: unless-stopped
+    environment:
+      - CONTAINERS=1
+      - IMAGES=1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs: [/run]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    networks:
+      - wud-internal
+
+  wud:
+    image: getwud/wud:9.11.0
+    labels:
+      - wud.tag.include=^\d+\.\d+\.\d+$$
+    container_name: wud
+    restart: unless-stopped
+    depends_on: [socket-proxy]
+    user: "10003:10003"
+    volumes:
+      - ./store:/store
+    environment:
+      - WUD_AUTH_ADMIN_USER=admin
+      - WUD_AUTH_ADMIN_PASSWORD__FILE=/run/secrets/wud_password
+      - WUD_WATCHER_LOCAL_HOST=wud-socket-proxy
+      - WUD_WATCHER_LOCAL_PORT=2375
+      # Update alerts to the phone (topic server-updates, write-only token)
+      - WUD_TRIGGER_NTFY_PHONE_URL=http://ntfy:8080
+      - WUD_TRIGGER_NTFY_PHONE_TOPIC=server-updates
+      - WUD_TRIGGER_NTFY_PHONE_AUTH_TOKEN__FILE=/run/secrets/ntfy_wud_token
+      - WUD_TRIGGER_NTFY_PHONE_MODE=batch
+    secrets:
+      - wud_password
+      - ntfy_wud_token
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 384m
+    pids_limit: 128
+    cpus: 1
+    networks:
+      - proxy-wud
+      - wud-internal
+      - proxy-ntfy     # only to send alerts to ntfy
+
+secrets:
+  wud_password:
+    file: /opt/secrets/wud_password
+  ntfy_wud_token:
+    file: /opt/secrets/ntfy-wud-token
+
+networks:
+  proxy-wud:
+    external: true
+  proxy-ntfy:
+    external: true
+  wud-internal:
+    internal: true

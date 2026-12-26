@@ -1,0 +1,7 @@
+[Unit]
+Description=NAS mount checks (media, cloud) for Gatus
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/monitor/host-check.sh nas

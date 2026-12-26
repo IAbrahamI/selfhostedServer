@@ -1,0 +1,2 @@
+# Domains that are never blocked, one per line (wildcards like *.example.com work).
+# After a change: docker compose restart blocky

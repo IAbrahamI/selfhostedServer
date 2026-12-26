@@ -1,0 +1,111 @@
+#cloud-config
+# Sandbox BASE build (runs once, then the image is locked read-only).
+# Installs only what every project needs; everything project-specific goes in
+# the disposable layer later. Finishes by wiping its own identity and powering off.
+
+hostname: sandbox-base
+users:
+  - name: sandbox
+    groups: [sudo]          # docker added after Docker is installed
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __SANDBOX_PUBKEY__
+disable_root: true
+ssh_pwauth: false
+
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose
+  - nftables
+  - unattended-upgrades
+  - qemu-guest-agent
+  - curl
+  - ca-certificates
+  - gnupg
+  - zstd
+
+write_files:
+  # SSH: keys only, no root.
+  - path: /etc/ssh/sshd_config.d/50-sandbox.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+  # Automatic security updates (same as the server).
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  # Firewall inside the VM. Admin SSH only from the server (10.99.0.1). Friends
+  # (over Tailscale) only reach the ports the project profile allows; those are
+  # filled into the two sets by /etc/nftables.d/friends.nft (written by sandbox.sh).
+  # No "flush ruleset": Docker's own rules must survive a reload.
+  - path: /etc/nftables.conf
+    permissions: "0755"
+    content: |
+      #!/usr/sbin/nft -f
+      destroy table inet guest
+      table inet guest {
+        set friend_tcp { type inet_service; }
+        set friend_udp { type inet_service; }
+
+        chain input {
+          type filter hook input priority filter - 10; policy drop;
+          ct state established,related accept
+          ct state invalid drop
+          iif lo accept
+          meta l4proto { icmp, ipv6-icmp } accept
+          ip saddr 10.99.0.1 tcp dport 22 accept        # admin SSH from the server only
+          iifname "tailscale0" tcp dport @friend_tcp accept
+          iifname "tailscale0" udp dport @friend_udp accept
+        }
+
+        # Ports published by Docker inside the VM go through forward, not input.
+        # Same rule there: from Tailscale only the allowed ports (port before Docker's DNAT).
+        chain forward {
+          type filter hook forward priority filter - 10; policy accept;
+          iifname "tailscale0" ct state new meta l4proto tcp ct original proto-dst != @friend_tcp drop
+          iifname "tailscale0" ct state new meta l4proto udp ct original proto-dst != @friend_udp drop
+        }
+      }
+      include "/etc/nftables.d/*.nft"
+  # Docker: small, rotated log files.
+  - path: /etc/docker/daemon.json
+    content: |
+      {"log-driver": "local", "log-opts": {"max-size": "10m", "max-file": "3"}}
+  - path: /etc/nftables.d/friends.nft
+    content: |
+      # Filled per project by sandbox.sh. Empty = friends reach nothing.
+
+# The SANDBOX-... lines go to the console: sandbox.sh reads them for its progress
+# bar, and only locks the image if SANDBOX-BASE-OK was printed.
+runcmd:
+  - echo "SANDBOX-STEP tailscale" > /dev/ttyS0
+  # Tailscale from its official repo (installed, NOT logged in: each project logs in fresh).
+  - install -d -m 0755 /usr/share/keyrings
+  - curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg
+  - curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list
+  - apt-get update
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y tailscale
+  - systemctl enable tailscaled nftables docker qemu-guest-agent
+  - usermod -aG docker sandbox
+  - >-
+    if dpkg -s docker.io docker-compose tailscale nftables unattended-upgrades qemu-guest-agent zstd >/dev/null
+    && nft -c -f /etc/nftables.conf && systemctl is-active docker;
+    then echo "SANDBOX-BASE-OK" > /dev/ttyS0; fi
+  - echo "SANDBOX-STEP cleanup" > /dev/ttyS0
+  # Wipe identity so every project gets fresh SSH host keys, machine-id and cloud-init run.
+  - apt-get clean
+  - rm -f /etc/ssh/ssh_host_*
+  - cloud-init clean --logs --machine-id --seed
+  - fstrim -av || true
+
+power_state:
+  mode: poweroff
+  message: "sandbox base build finished"
+  timeout: 30
+  condition: true

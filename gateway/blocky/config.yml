@@ -1,0 +1,40 @@
+# Blocky: DNS ad/tracker blocker, used over the VPN (and by LAN devices that use the server as DNS).
+# dnsmasq answers *.example.internal itself and forwards everything else here.
+# If Blocky is down or fails, dnsmasq falls back to Quad9 directly (fail-open, see dnsmasq.conf).
+
+upstreams:
+  groups:
+    default:
+      # Quad9 over DNS-over-TLS (port 853). IP + certificate name, so no bootstrap DNS is needed.
+      - tcp-tls:9.9.9.9:853#dns.quad9.net
+      - tcp-tls:149.112.112.112:853#dns.quad9.net
+
+blocking:
+  denylists:
+    ads:
+      # HaGeZi Multi NORMAL in wildcard format (*.domain also blocks its subdomains).
+      - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/multi.txt
+  allowlists:
+    ads:
+      - /app/allowlist.txt
+  clientGroupsBlock:
+    default: [ads]
+  blockType: zeroIp            # blocked names resolve to 0.0.0.0
+  loading:
+    refreshPeriod: 4h          # lists are downloaded again every 4 hours
+    strategy: fast             # answer queries right away, block once the list is loaded
+
+ports:
+  dns: 5353                    # >1024: no extra capability needed
+  http: 4000                   # /metrics for Prometheus; no web UI
+
+prometheus:
+  enable: true
+
+# Every query is logged to stdout -> Alloy -> Loki (14 days). All queries show
+# dnsmasq as the client, so the log has no per-device information.
+queryLog:
+  type: console
+
+log:
+  level: info                  # the query log needs info

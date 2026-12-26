@@ -1,0 +1,9 @@
+[Unit]
+Description=Check installed system files against Debian checksums (debsums) for Gatus
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/monitor/host-check.sh integrity
+Nice=19
+IOSchedulingClass=idle

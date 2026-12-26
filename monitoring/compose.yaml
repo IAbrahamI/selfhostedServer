@@ -1,0 +1,219 @@
+# Metrics and logs: Prometheus + node-exporter + Telegraf (numbers), Loki + Alloy (logs),
+# Grafana (dashboards, https://grafana.example.internal behind mTLS).
+# Alerting stays in Gatus. Nothing here is published on the host.
+name: monitoring
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  prometheus:
+    <<: *hardening
+    image: prom/prometheus:v3.17.0
+    labels:
+      - wud.tag.include=^v\d+\.\d+\.\d+$$
+    container_name: prometheus
+    user: "10011:10011"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/data:/prometheus
+    # node-exporter runs in the host network namespace; reach it via the host.
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    mem_limit: 1g
+    pids_limit: 128
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/healthy"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    networks:
+      - monitoring
+      - monitoring-host   # only route out of the internal network, used to reach node-exporter
+      - metrics-blocky    # Blocky's /metrics (network created by the gateway stack)
+
+  node-exporter:
+    <<: *hardening
+    image: prom/node-exporter:v1.13.1
+    labels:
+      - wud.tag.include=^v\d+\.\d+\.\d+$$
+    container_name: node-exporter
+    # Host network + PID namespace so network and process numbers are the host's own
+    # (upstream recommendation). Port 9100 is closed by nftables except for monitoring-host.
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/textfile
+      # Skip the NAS shares (cifs): reading their free space every scrape kept the
+      # automounts busy and the NAS awake. Default list + cifs/smb3.
+      - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|erofs|sysfs|tracefs|cifs|smb3)$$
+    volumes:
+      - /:/host:ro,rslave
+      - /var/lib/node_exporter/textfile:/textfile:ro   # trivy.prom written by /opt/trivy/scan.sh
+    mem_limit: 128m
+    pids_limit: 32
+    cpus: 0.5
+
+  telegraf:
+    <<: *hardening
+    image: telegraf:1.41.0-alpine
+    labels:
+      - wud.tag.include=^\d+\.\d+\.\d+-alpine$$
+    container_name: telegraf
+    user: "10014:10014"
+    # Per-container CPU, memory, network and disk from Docker's stats API,
+    # read through the read-only socket proxy. No host mounts, no capabilities.
+    command: ["telegraf", "--config", "/etc/telegraf/telegraf.conf"]
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9273/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on: [socket-proxy]
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.25
+    networks:
+      - monitoring
+      - monitoring-docker
+
+  socket-proxy:
+    <<: *hardening
+    image: ghcr.io/linuxserver/socket-proxy:3.4.10
+    labels:
+      - wud.tag.include=^\d+\.\d+\.\d+$$
+    container_name: monitoring-socket-proxy
+    cap_drop: []   # the image drops its own privileges; it needs to start as root
+    environment:
+      - CONTAINERS=1   # list/inspect containers
+      - INFO=1         # Telegraf reads docker info (container counts)
+      - NETWORKS=1     # Alloy docker discovery lists networks (read-only: POST stays off)
+      - ALLOW_LOGS=1   # Alloy reads container logs (linuxserver gates /containers/{id}/logs separately)
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    tmpfs: [/run]
+    mem_limit: 64m
+    networks:
+      - monitoring-docker
+
+  loki:
+    <<: *hardening
+    image: grafana/loki:3.7.11
+    labels:
+      - wud.tag.include=^\d+\.\d+\.\d+$$
+    container_name: loki
+    user: "10012:10012"
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./loki/config.yaml:/etc/loki/config.yaml:ro
+      - ./loki/data:/loki
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    pids_limit: 128
+    cpus: 1
+    networks:
+      - monitoring
+
+  alloy:
+    <<: *hardening
+    image: grafana/alloy:v1.23.0
+    labels:
+      - wud.tag.include=^v\d+\.\d+\.\d+$$
+    container_name: alloy
+    user: "10013:10013"
+    group_add:
+      - "999"   # systemd-journal on the host: read the journal without root
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./alloy/data:/var/lib/alloy   # whole folder: the image makes it 770 for its own UID
+      - /var/log/journal:/var/log/journal:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - /var/lib/trivy:/trivy:ro   # findings.jsonl written by /opt/trivy/scan.sh
+    tmpfs: [/tmp]
+    depends_on: [loki, socket-proxy]
+    mem_limit: 256m
+    pids_limit: 128
+    cpus: 0.5
+    networks:
+      - monitoring
+      - monitoring-docker
+
+  grafana:
+    <<: *hardening
+    image: grafana/grafana:13.4.1
+    labels:
+      - wud.tag.include=^\d+\.\d+\.\d+$$
+    container_name: grafana
+    user: "10010:10010"
+    environment:
+      - GF_SERVER_DOMAIN=grafana.example.internal
+      - GF_SERVER_ROOT_URL=https://grafana.example.internal/
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/grafana_admin_password
+      - GF_SECURITY_COOKIE_SECURE=true
+      - GF_SECURITY_DISABLE_GRAVATAR=true
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      # No phone-home
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false
+      - GF_ANALYTICS_FEEDBACK_LINKS_ENABLED=false
+      - GF_NEWS_NEWS_FEED_ENABLED=false
+      - GF_PLUGINS_PREINSTALL_DISABLED=true
+    secrets:
+      - grafana_admin_password
+    volumes:
+      - ./grafana/data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    tmpfs: [/tmp]
+    depends_on: [prometheus, loki]
+    mem_limit: 512m
+    pids_limit: 128
+    cpus: 1
+    networks:
+      - monitoring
+      - proxy-grafana   # NPMplus only
+
+secrets:
+  grafana_admin_password:
+    file: /opt/secrets/grafana_admin_password
+
+networks:
+  # Everything talks here. internal: no route to the LAN or the internet.
+  monitoring:
+    name: monitoring
+    internal: true
+  # Docker API (read-only proxy) for Telegraf and Alloy only.
+  monitoring-docker:
+    internal: true
+  # Prometheus' way to the host's node-exporter. Fixed subnet because the host
+  # firewall allows exactly this subnet to port 9100 (see host/files/etc/nftables.conf).
+  monitoring-host:
+    name: monitoring-host
+    ipam:
+      config:
+        - subnet: ${MONITORING_HOST_SUBNET}
+  proxy-grafana:
+    external: true
+  metrics-blocky:
+    external: true

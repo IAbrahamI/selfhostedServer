@@ -1,0 +1,13 @@
+# Static address on the sandbox network (no DHCP on the server, the VM cannot reach the server).
+# DNS goes straight to Quad9: the VM never uses the server's DNS.
+version: 2
+ethernets:
+  primary:
+    match:
+      macaddress: "52:54:00:99:00:10"   # same as VM_MAC in sandbox.sh
+    addresses: [10.99.0.10/24]
+    routes:
+      - to: default
+        via: 10.99.0.1
+    nameservers:
+      addresses: [9.9.9.9, 149.112.112.112]

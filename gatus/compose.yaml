@@ -1,0 +1,49 @@
+# Gatus: checks every service from the inside and alerts to ntfy (topic server-alerts).
+# Config in ./etc/config.yaml (git). Tokens in /opt/secrets/gatus.yaml (never in git).
+services:
+  gatus:
+    image: twinproduction/gatus:v5.38.0
+    labels:
+      - wud.tag.include=^v\d+\.\d+\.\d+$$
+    container_name: gatus
+    restart: unless-stopped
+    user: "10007:10007"
+    environment:
+      - GATUS_CONFIG_PATH=/config
+      # Trust only our own CA, so the HTTPS checks test the real step-ca certs.
+      - SSL_CERT_FILE=/pki/root_ca.crt
+    volumes:
+      - ./etc/config.yaml:/config/config.yaml:ro
+      - ./data:/data
+      - /opt/stacks/gateway/step-ca-data/certs/root_ca.crt:/pki/root_ca.crt:ro
+    secrets:
+      # ntfy token + host push token, merged into the config by Gatus
+      - source: gatus_secrets
+        target: /config/secrets.yaml
+    dns:
+      - ${DNSMASQ_IP}   # dnsmasq, so *.example.internal resolves like on your devices
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.5
+    networks:
+      gateway: {}       # dnsmasq, step-ca and NPMplus (via .125) reachable
+      proxy-ntfy: {}    # alerts go straight to ntfy, even if NPMplus is down
+      proxy-gatus: {}   # status page via NPMplus (gatus.example.internal, mTLS)
+      monitoring: {}    # Prometheus scrapes /metrics
+
+secrets:
+  gatus_secrets:
+    file: /opt/secrets/gatus.yaml
+
+networks:
+  gateway:
+    external: true
+  proxy-ntfy:
+    external: true
+  proxy-gatus:
+    external: true
+  monitoring:
+    external: true
