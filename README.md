@@ -8,33 +8,10 @@ with a short README. Take the whole thing or only the parts you like.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    you["📱 💻 <b>You</b><br/>at home or<br/>anywhere else"]
-    stranger["🚫 <b>Everyone else</b><br/>on the internet"]
-
-    subgraph server["🏠 Your server at home"]
-        vpn["<b>1. VPN</b><br/>the only door<br/><i>wg-easy</i>"]
-        proxy["<b>2. Reverse proxy</b><br/>finds the right app<br/><i>gateway</i>"]
-        apps["<b>3. Your apps</b><br/>passwords, files,<br/>movies, notes"]
-        watch["<b>4. Monitoring</b><br/>alerts you if<br/>something breaks<br/><i>gatus, ntfy</i>"]
-    end
-
-    you ==>|"encrypted<br/>tunnel"| vpn
-    stranger -.-x|"no way in"| vpn
-    vpn ==> proxy
-    proxy ==> apps
-    watch -->|"checks"| apps
-
-    classDef ok fill:#dbeafe,stroke:#2563eb,color:#111827
-    classDef no fill:#fee2e2,stroke:#dc2626,color:#111827
-    classDef mon fill:#dcfce7,stroke:#16a34a,color:#111827
-    class you,vpn,proxy,apps ok
-    class stranger no
-    class watch mon
-    style server fill:transparent,stroke:#6b7280
-    linkStyle default stroke:#6b7280
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/how-it-works-dark.svg">
+  <img src="images/how-it-works-light.svg" alt="Your devices reach the server through a VPN, the only door. A reverse proxy opens the right app: passwords, files, movies or notes. Monitoring checks everything and alerts your phone. Everyone else on the internet is kept out.">
+</picture>
 
 **Example:** you open `https://jellyfin.example.internal` on your phone.
 

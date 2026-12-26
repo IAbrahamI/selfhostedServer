@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="t">How the server works</title>
+<desc id="d">Your devices reach the server through a VPN, the only door. A reverse proxy opens the right app: passwords, files, movies or notes. Monitoring checks everything and messages your phone if something breaks. Everyone else on the internet is kept out.</desc>
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.500" markerHeight="5.500" orient="auto"><path d="M1 1 9 5 1 9z" fill="#2f6feb" stroke="#2f6feb" stroke-linejoin="round"/></marker><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.500" markerHeight="5.500" orient="auto"><path d="M1 1 9 5 1 9z" fill="#15966a" stroke="#15966a" stroke-linejoin="round"/></marker><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#1b2437" flood-opacity="0.09"/></filter></defs>
+<rect x="300" y="16" width="684" height="528" rx="26" fill="#f6f8fc" stroke="#d5dcea" stroke-width="2"/>
+<g transform="translate(326 36) scale(1.1667)" fill="none" stroke="#5c6980" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 11.500 12 4l8.500 7.500"/><path d="M6 9.800V20h12V9.800M10 20v-5.500h4V20"/></g>
+<text x="364" y="57" font-size="19" font-weight="650" fill="#1b2437" text-anchor="start">Your server at home</text>
+<rect x="16" y="46" width="190" height="84" rx="16" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.5" filter="url(#s)"/>
+<rect x="28.0" y="64" width="48" height="48" rx="13.440000000000001" fill="#fdebee"/>
+<g transform="translate(39.0 75.0) scale(1.0833)" fill="none" stroke="#d6455d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.6 4 5.6 4 9s-1 6.4-4 9c-3-2.6-4-5.6-4-9s1-6.4 4-9z"/></g>
+<text x="86" y="84" font-size="15" font-weight="650" fill="#1b2437" text-anchor="start">Everyone else</text>
+<text x="86" y="105" font-size="14" font-weight="400" fill="#5c6980" text-anchor="start">on the internet</text>
+<path d="M206 88H280" fill="none" stroke="#d6455d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 8" />
+<circle cx="300" cy="88" r="16" fill="#d6455d"/><path d="m294 82 12 12m0-12-12 12" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+<text x="243" y="76" font-size="13.5" font-weight="600" fill="#d6455d" text-anchor="middle">no way in</text>
+<rect x="16" y="180" width="190" height="160" rx="16" fill="#ffffff" stroke="#2f6feb" stroke-width="1.5" filter="url(#s)"/>
+<rect x="57" y="200" width="108" height="56" rx="15" fill="#e7effe"/>
+<g transform="translate(68 212) scale(1.3333)" fill="none" stroke="#2f6feb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.6"/><path d="M11 18.5h2"/></g>
+<g transform="translate(114 210) scale(1.5833)" fill="none" stroke="#2f6feb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.8"/><path d="M2 19.5h20"/></g>
+<text x="111" y="288" font-size="19" font-weight="700" fill="#1b2437" text-anchor="middle">You</text>
+<text x="111" y="312" font-size="14" font-weight="400" fill="#5c6980" text-anchor="middle">at home or on the go</text>
+<path d="M206 260H327" fill="none" stroke="#2f6feb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"  marker-end='url(#b)'/>
+<text x="253" y="246" font-size="13.5" font-weight="600" fill="#2f6feb" text-anchor="middle">encrypted</text>
+<rect x="336" y="180" width="152" height="160" rx="16" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.5" filter="url(#s)"/>
+<circle cx="340" cy="184" r="14" fill="#2f6feb"/>
+<text x="340" y="189.3" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<rect x="388.0" y="198" width="48" height="48" rx="13.440000000000001" fill="#e7effe"/>
+<g transform="translate(399.0 209.0) scale(1.0833)" fill="none" stroke="#2f6feb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 20 6v5.6c0 4.8-3.2 8-8 9.8-4.8-1.8-8-5-8-9.8V6z"/><path d="m8.6 12 2.4 2.4 4.4-4.6"/></g>
+<text x="412" y="276" font-size="17" font-weight="700" fill="#1b2437" text-anchor="middle">VPN</text>
+<text x="412" y="298" font-size="14" font-weight="400" fill="#5c6980" text-anchor="middle">the only door in</text>
+<text x="412" y="322" font-size="13" font-weight="600" fill="#2f6feb" text-anchor="middle">wg-easy</text>
+<rect x="532" y="180" width="152" height="160" rx="16" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.5" filter="url(#s)"/>
+<circle cx="536" cy="184" r="14" fill="#2f6feb"/>
+<text x="536" y="189.3" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<rect x="584.0" y="198" width="48" height="48" rx="13.440000000000001" fill="#e7effe"/>
+<g transform="translate(595.0 209.0) scale(1.0833)" fill="none" stroke="#2f6feb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="12" r="2"/><path d="M6.5 12H10c4 0 3-6 7-6h3M10 12h10M10 12c4 0 3 6 7 6h3"/><path d="m18 4 2.2 2L18 8M18 10l2.2 2L18 14M18 16l2.2 2-2.2 2"/></g>
+<text x="608" y="276" font-size="17" font-weight="700" fill="#1b2437" text-anchor="middle">Reverse proxy</text>
+<text x="608" y="298" font-size="14" font-weight="400" fill="#5c6980" text-anchor="middle">finds the right app</text>
+<text x="608" y="322" font-size="13" font-weight="600" fill="#2f6feb" text-anchor="middle">gateway</text>
+<path d="M488 260H523" fill="none" stroke="#2f6feb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"  marker-end='url(#b)'/>
+<path d="M684 260H719" fill="none" stroke="#2f6feb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"  marker-end='url(#b)'/>
+<rect x="728" y="88" width="232" height="300" rx="16" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.5" filter="url(#s)"/>
+<circle cx="732" cy="92" r="14" fill="#2f6feb"/>
+<text x="732" y="97.3" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="844" y="119" font-size="17" font-weight="700" fill="#1b2437" text-anchor="middle">Your apps</text>
+<rect x="763.0" y="136" width="54" height="54" rx="15.120000000000001" fill="#efe9fd"/>
+<g transform="translate(775.5 148.5) scale(1.2083)" fill="none" stroke="#7a4fe0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.4a4 4 0 0 1 8 0v3.1M12 14.5v2.2"/></g>
+<text x="790" y="212" font-size="15" font-weight="650" fill="#1b2437" text-anchor="middle">Passwords</text>
+<text x="790" y="231" font-size="13" font-weight="500" fill="#5c6980" text-anchor="middle">vaultwarden</text>
+<rect x="871.0" y="136" width="54" height="54" rx="15.120000000000001" fill="#e3f1fd"/>
+<g transform="translate(883.5 148.5) scale(1.2083)" fill="none" stroke="#1c7fd1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6.5A1.5 1.5 0 0 1 4.500 5H9l2.200 2.600H19.500A1.500 1.500 0 0 1 21 9.100V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18z"/></g>
+<text x="898" y="212" font-size="15" font-weight="650" fill="#1b2437" text-anchor="middle">Files</text>
+<text x="898" y="231" font-size="13" font-weight="500" fill="#5c6980" text-anchor="middle">nextcloud</text>
+<rect x="763.0" y="262" width="54" height="54" rx="15.120000000000001" fill="#fdeaf2"/>
+<g transform="translate(775.5 274.5) scale(1.2083)" fill="none" stroke="#d2457f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.500" width="18" height="15" rx="2.600"/><path d="m10 9 5 3-5 3z"/></g>
+<text x="790" y="338" font-size="15" font-weight="650" fill="#1b2437" text-anchor="middle">Movies</text>
+<text x="790" y="357" font-size="13" font-weight="500" fill="#5c6980" text-anchor="middle">jellyfin</text>
+<rect x="871.0" y="262" width="54" height="54" rx="15.120000000000001" fill="#fdf1de"/>
+<g transform="translate(883.5 274.5) scale(1.2083)" fill="none" stroke="#c9780c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8.500L19 7.500V19.500A1.500 1.500 0 0 1 17.500 21h-11A1.500 1.500 0 0 1 5 19.500V4.500A1.500 1.500 0 0 1 6.500 3"/><path d="M8.500 10.500h7M8.500 13.800h7M8.500 17h4"/></g>
+<text x="898" y="338" font-size="15" font-weight="650" fill="#1b2437" text-anchor="middle">Notes</text>
+<text x="898" y="357" font-size="13" font-weight="500" fill="#5c6980" text-anchor="middle">obsidian</text>
+<rect x="336" y="424" width="624" height="94" rx="16" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.5" filter="url(#s)"/>
+<circle cx="340" cy="428" r="14" fill="#15966a"/>
+<text x="340" y="433.3" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<rect x="364.0" y="447" width="48" height="48" rx="13.440000000000001" fill="#e2f6ee"/>
+<g transform="translate(375.0 458.0) scale(1.0833)" fill="none" stroke="#15966a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12.500H7l2.600-7.500 4.600 14 2.700-6.500h4.600"/></g>
+<text x="428" y="467" font-size="17" font-weight="700" fill="#1b2437" text-anchor="start">Monitoring</text>
+<text x="428" y="490" font-size="14" font-weight="400" fill="#5c6980" text-anchor="start">checks everything around the clock</text>
+<text x="936" y="476" font-size="13" font-weight="600" fill="#15966a" text-anchor="end">gatus, ntfy, monitoring</text>
+<path d="M412 424V348" fill="none" stroke="#15966a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 7" marker-end='url(#g)'/>
+<path d="M608 424V348" fill="none" stroke="#15966a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 7" marker-end='url(#g)'/>
+<path d="M844 424V396" fill="none" stroke="#15966a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 7" marker-end='url(#g)'/>
+<path d="M336 471H127a16 16 0 0 1-16-16V349" fill="none" stroke="#15966a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"  marker-end='url(#g)'/>
+<rect x="16" y="376" width="190" height="60" rx="15" fill="#e2f6ee" stroke="#15966a" stroke-width="1.5"/>
+<g transform="translate(30 392) scale(1.1667)" fill="none" stroke="#15966a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.800h-15z"/><path d="M10 21h4"/></g>
+<text x="70" y="402" font-size="14.5" font-weight="650" fill="#1b2437" text-anchor="start">Phone alert</text>
+<text x="70" y="421" font-size="12.5" font-weight="400" fill="#5c6980" text-anchor="start">if something breaks</text>
+</svg>
