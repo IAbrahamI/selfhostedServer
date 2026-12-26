@@ -130,6 +130,7 @@ new_secret() {  # new_secret <file> <owner-uid>
 | `gatus.yaml` | gatus | Tokens for alerts and host checks | Copy the example, see [`gatus/`](gatus) |
 | `gatus-push-token` | host | Lets the host checks report to Gatus | `new_secret gatus-push-token 0` |
 | `sandbox_ssh_ed25519` | sandbox | Key to log in to the sandbox VM | Created for you by `sandbox.sh` |
+| `tailscale-sandbox-key` | sandbox | Optional: connects the VM to Tailscale by itself | Made by Tailscale, see [`sandbox/`](sandbox) |
 
 To read one later: `sudo cat /opt/secrets/<file>`. Keep a copy in your password manager, and never
 commit this folder.
